@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Du lịch Việt Nam – Quy Nhơn</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;color:#17324a;background:#f4f8fa}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:12px 5%;background:#fff;position:sticky;top:0;z-index:900;box-shadow:0 2px 8px #0001}
+.nav b{font-size:20px;color:#0e9f8e}.nav a{margin-right:18px;color:#17324a;text-decoration:none;font-weight:600}
+button{cursor:pointer;border:0;border-radius:24px;padding:10px 22px;font-size:15px;background:#0e9f8e;color:#fff;font-weight:600}
+button.gh{background:#e3f4f1;color:#0a7567;padding:8px 14px;margin-right:10px}
+#cat{display:flex;flex-wrap:wrap;background:#ffd400;padding:0 3%;position:sticky;top:57px;z-index:890}
+.ci{position:relative}.ci>span{display:block;padding:12px 12px;white-space:nowrap;font-weight:600;cursor:pointer}.ci:hover>span{background:#ffe55c}
+.dd{display:none;position:absolute;left:0;top:100%;background:#fff;box-shadow:0 8px 24px #0003;border-radius:0 0 12px 12px;min-width:560px;z-index:950;white-space:normal}
+.ci:hover .dd{display:flex}.dd .l{width:230px;border-right:1px solid #eee;padding:8px 0;max-height:360px;overflow:auto}.dd .r{flex:1;padding:12px 16px;max-height:360px;overflow:auto;font-size:14px}
+.sub{padding:8px 16px;cursor:pointer}.sub:hover,.sub.on{background:#fff6bf}.r h4{margin:8px 0 4px;color:#0a7567}.r a{display:block;padding:3px 0;cursor:pointer}.r a:hover{text-decoration:underline}
+.hero{min-height:480px;background:linear-gradient(#0b2a3a99,#0b2a3acc),url(/static/img/hero.jpg) center/cover;color:#fff;text-align:center;padding:44px 5% 34px}
+.tags span{border:1px solid #fff9;border-radius:20px;padding:5px 14px;margin:0 5px;font-size:13px}
+.hero h1{font-size:60px;margin:18px 0 4px}.hero p{margin:0 0 14px;font-size:20px}
+.wx{display:inline-block;background:#ffffff26;border:1px solid #fff6;border-radius:18px;padding:8px 20px;margin-bottom:6px;max-width:94%}
+#tip{margin:0 0 14px;font-size:15px;color:#ffe9a8}
+#fq{display:flex;max-width:720px;margin:0 auto 14px;background:#fff;border-radius:34px;padding:6px}
+#fq input{flex:1;min-width:0;border:0;font-size:17px;padding:10px 18px;border-radius:30px;outline:0}
+.flt{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.flt select{padding:9px 14px;border-radius:20px;border:0}
+main{padding:22px 5%}.sb{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:15px}
+.sb a{cursor:pointer;color:#444;padding:4px 0}.sb a.on{color:#1769e0;font-weight:700}.sb label{cursor:pointer}
+.ch{display:inline-block;background:#e3f4f1;color:#0a7567;border-radius:14px;padding:3px 10px;font-size:13px;margin:2px 4px 2px 0}.ch.x{cursor:pointer;background:#ffe9a8;color:#6a4d00}
+.grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}#map{height:640px;border-radius:16px;position:sticky;top:112px}
+#ds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-content:start}
+.tb{padding:12px 16px;border-radius:12px;margin-bottom:12px;background:#fff7d6}.tb.er{background:#fde2e2}.tb.ai{background:#e8f0ff}
+.card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px #0001;cursor:pointer}
+.card img,.ph{width:100%;height:150px;object-fit:cover;display:block}.ph{background:linear-gradient(135deg,#9be3d6,#ffe9a8);font-size:56px;text-align:center;line-height:150px}
+.cb{padding:10px 14px}.cb h3{margin:0 0 4px;font-size:17px}.cb p{margin:3px 0;font-size:14px}
+.bd{color:#fff;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:700;display:inline-block;margin:2px 4px 2px 0}
+.md{position:fixed;inset:0;background:#000a;z-index:2000;display:none;align-items:center;justify-content:center;padding:14px}
+.md>div{background:#fff;border-radius:16px;max-width:680px;width:100%;max-height:92vh;overflow:auto;padding:20px;position:relative}
+.md img.p{width:100%;height:230px;object-fit:cover;border-radius:12px}.x{position:absolute;right:12px;top:10px;background:#0002;color:#000;padding:4px 12px}
+.md input,.md select{padding:8px;border:1px solid #bcd;border-radius:8px;margin:3px 0;width:100%}.fr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ck{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}.ck label{display:flex;align-items:center;gap:4px}.ck input{width:auto}
+.lk{display:inline-block;color:#fff;text-decoration:none;border-radius:20px;padding:8px 16px;margin:3px 4px 3px 0;font-weight:600;font-size:14px}
+.qf{border:1px solid #dde;border-radius:12px;padding:12px;margin:10px 0}.fab{position:fixed;right:18px;bottom:18px;z-index:1000;box-shadow:0 4px 14px #0004}.ft{padding:20px 5%;color:#567;font-size:13px}
+body{overflow-x:hidden}html{scroll-padding-top:120px}.dd{max-width:calc(100vw - 16px)}
+#chat{position:fixed;right:18px;bottom:80px;width:360px;max-width:calc(100vw - 24px);height:460px;max-height:70vh;background:#fff;border-radius:16px;box-shadow:0 8px 30px #0005;z-index:1500;flex-direction:column;overflow:hidden}
+.chh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#0e9f8e;color:#fff}.chh button{padding:2px 10px;background:#0002}
+#cm{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}.m{max-width:88%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.4}.m.bot{background:#e8f0ff;align-self:flex-start}.m.me{background:#0e9f8e;color:#fff;align-self:flex-end}.m a.pl{display:block;margin-top:6px;color:#0a7567;font-weight:600}
+#cf{display:flex;gap:6px;padding:8px;border-top:1px solid #eee}#cf input{flex:1;min-width:0;border:1px solid #bcd;border-radius:20px;padding:8px 12px}
+#lb{position:fixed;inset:0;background:#000d;z-index:3000;display:none;align-items:center;justify-content:center;cursor:zoom-out}#lb img{max-width:94vw;max-height:94vh;border-radius:8px}
+@media(max-width:800px){#cat{flex-wrap:nowrap;overflow-x:auto}.ci:hover .dd{display:none}.grid2{grid-template-columns:1fr}#map{height:380px;position:static}.hero h1{font-size:44px}.dd{min-width:300px;flex-direction:column}}
+</style></head><body>
+<div class="nav"><b>Du lịch Việt Nam</b><div><a href="#" onclick="scrollTo({top:0,behavior:'smooth'});q.focus();return false" data-i="nav">Gợi ý</a><button class="gh" id="lg">EN</button><button id="bo" data-i="owner">Chủ quán</button></div></div>
+<div id="cat"></div>
+<div class="hero"><div class="tags"><span data-i="t1">ĐỊA ĐIỂM</span><span data-i="t2">MIỀN TRUNG</span></div>
+<h1>Quy Nhơn</h1><p data-i="slogan">Đi đâu cũng có người chỉ đường</p><div class="wx" id="wx">...</div><div id="tip"></div>
+<form id="fq"><input id="q" data-ph="ph" placeholder="Ví dụ: bún cua, 1 mình, dưới 40k"><button data-i="go">Gợi ý</button></form>
+<div class="flt"><select id="fg"><option value="" data-i="budget">Ngân sách</option><option value="30000">≤ 30k</option><option value="50000">≤ 50k</option><option value="100000">≤ 100k</option><option value="300000">≤ 300k</option></select>
+<select id="fk"><option value="" data-i="kind">Kiểu đi</option><option value="mot_minh" data-i="solo">Một mình</option><option value="cap_doi" data-i="couple">Cặp đôi</option><option value="nhom" data-i="group">Nhóm đông</option></select>
+<select id="fc"><option value="" data-i="seat">Chỗ ngồi</option><option value="ngoi" data-i="s1">Có chỗ ngồi</option><option value="mai_che" data-i="s2">Có mái che</option><option value="khong" data-i="s3">Không có chỗ ngồi</option></select></div></div>
+<main id="kq"><div class="sb"><span data-i="sortby">Sắp xếp theo:</span><a data-s="noi_bat" class="on" data-i="so1">Nổi bật</a><a data-s="gia_tang" data-i="so2">Giá thấp đến cao</a><a data-s="gia_giam" data-i="so3">Giá cao đến thấp</a><a data-s="sao" data-i="so4">Đánh giá cao</a><label><input type="checkbox" id="fo"> <span data-i="openn">Đang mở cửa</span></label><span id="ac"></span></div>
+<div id="ai"></div><div id="tb"></div><div class="grid2"><div><div id="ds"></div><div id="mr" style="text-align:center;margin:16px"></div></div><div id="map"></div></div></main>
+<div class="ft" data-i="foot">Dữ liệu mẫu cho bản demo: cần kiểm tra lại giá, giờ, tọa độ trước khi thi.</div>
+<button class="fab" onclick="chatToggle()" data-i="askai">Hỏi AI</button>
+<div id="chat" style="display:none"><div class="chh"><b>✨ AI</b><button onclick="chatToggle()">✕</button></div><div id="cm"></div><form id="cf"><input id="ci" data-ph="chatph" placeholder="Ví dụ: tối nay mưa, 2 người, ăn gì?" autocomplete="off"><button>➤</button></form></div>
+<div id="lb" onclick="this.style.display='none'"><img id="lbi" alt=""></div>
+<div class="md" id="md"><div id="mc"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const T={vi:{nav:"Gợi ý",owner:"Chủ quán",t1:"ĐỊA ĐIỂM",t2:"MIỀN TRUNG",slogan:"Đi đâu cũng có người chỉ đường",ph:"Ví dụ: bún cua, 1 mình, dưới 40k",go:"Gợi ý",budget:"Ngân sách",kind:"Kiểu đi",solo:"Một mình",couple:"Cặp đôi",group:"Nhóm đông",seat:"Chỗ ngồi",s1:"Có chỗ ngồi",s2:"Có mái che",s3:"Không có chỗ ngồi",sortby:"Sắp xếp theo:",so1:"Nổi bật",so2:"Giá thấp đến cao",so3:"Giá cao đến thấp",so4:"Đánh giá cao",more:"Xem thêm",nopin:"chưa ghim trên bản đồ",approx:"vị trí ghim gần đúng theo tên đường",est:"(ước tính)",chatph:"Ví dụ: tối nay mưa, 2 người, ăn gì?",chatw:"Xin chào! Hỏi mình về ăn uống, tham quan, lưu trú ở Quy Nhơn nhé.",andmore:"và {n} nơi khác",topr:"Nổi bật theo đánh giá",nodish:"Chưa có thông tin món «{w}» của từng quán, hiện các quán phù hợp nhóm này.",places:"Địa điểm",nohours:"Chưa rõ giờ mở cửa",noprice:"Chưa rõ giá",openn:"Đang mở cửa",foot:"Danh sách địa điểm do nhóm tổng hợp. Giá có ghi nguồn hoặc là ước tính; tọa độ, ảnh, giờ mở cửa lấy từ Google Maps nếu khớp được; chỗ ngồi là ước lượng theo loại hình.",askai:"Hỏi AI",loading:"Đang tìm gợi ý...",none:"Không có quán phù hợp. Thử bỏ bớt bộ lọc nhé.",found:"quán phù hợp",aipick:"AI gợi ý",backup:"(gợi ý dự phòng)",open:"Đang mở",closed:"Đóng cửa",seatb:"Có chỗ ngồi",roof:"Có mái che",noseat:"Không có chỗ ngồi",sell:"Hôm nay có bán",rest:"Hôm nay nghỉ",unk:"Chưa cập nhật hôm nay",live:"Cập nhật trực tiếp",ref:"Thông tin tham khảo (quán chưa dùng cập nhật trực tiếp)",busy:{vang:"Vắng",vua:"Vừa",dong:"Đông"},book:"Đặt bàn",all:"Tất cả",withs:"Quán có chỗ ngồi",nos:"Quán không có chỗ ngồi",dir:"Chỉ đường",call:"Gọi",bt:"Đặt chỗ nhanh",name:"Tên",phone:"Số điện thoại",ppl:"Số người",send:"Gửi yêu cầu",sent:"Đã gửi yêu cầu. Quán sẽ liên hệ lại.",bad:"Vui lòng nhập tên và số điện thoại.",close:"Đóng",rain3:"Mưa 3 giờ tới",rainday:"cả ngày tối đa",raintip:"Trời có thể mưa, ưu tiên quán có mái che.",sw:"thử lại sau",swap:"đang đông, thử",neterr:"Không kết nối được máy chủ.",dem:"(dữ liệu mẫu, chưa có mạng)"},
+en:{nav:"Suggestions",owner:"Shop owner",t1:"DESTINATION",t2:"CENTRAL VIETNAM",slogan:"Wherever you go, someone shows the way",ph:"e.g. crab noodle soup, solo, under 40k",go:"Suggest",budget:"Budget",kind:"Travel style",solo:"Solo",couple:"Couple",group:"Group",seat:"Seating",s1:"Has seating",s2:"Covered",s3:"No seating",sortby:"Sort by:",so1:"Featured",so2:"Price: low to high",so3:"Price: high to low",so4:"Top rated",more:"Show more",places:"Places",nohours:"Hours unknown",more:"Show more",nopin:"not pinned on the map",approx:"approximate pin, based on the street name",est:"(estimated)",chatph:"e.g. rainy tonight, 2 people, what to eat?",chatw:"Hi! Ask me about food, sights and stays in Quy Nhon.",andmore:"and {n} more",topr:"Top rated",nodish:"No per-venue info for “{w}” yet, showing matching venues.",noprice:"Price unknown",openn:"Open now",foot:"Places compiled by our team. Prices cite a source or are estimates; coordinates, photos and hours come from Google Maps when matched; seating is estimated from venue type.",askai:"Ask AI",loading:"Finding suggestions...",none:"No matching place. Try removing some filters.",found:"matching places",aipick:"AI picks",backup:"(backup suggestion)",open:"Open",closed:"Closed",seatb:"Seating",roof:"Covered",noseat:"No seating",sell:"Selling today",rest:"Closed today",unk:"Not updated today",live:"Live updates",ref:"Reference info (shop does not use live updates)",busy:{vang:"Quiet",vua:"Moderate",dong:"Busy"},book:"Reservations",all:"All",withs:"Places with seating",nos:"Places without seating",dir:"Directions",call:"Call",bt:"Quick booking",name:"Name",phone:"Phone",ppl:"People",send:"Send request",sent:"Request sent. The shop will contact you.",bad:"Please enter name and phone.",close:"Close",rain3:"Rain next 3 hours",rainday:"day max",raintip:"Rain is likely, covered places are ranked first.",swap:"is busy, try",neterr:"Cannot reach the server.",dem:"(sample data, offline)"}};
+let lang=localStorage.lg||"vi";const t=k=>(T[lang][k]??T.vi[k]??k);
+const $=s=>document.querySelector(s);
+const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TTC={vang:"#16a34a",vua:"#eab308",dong:"#dc2626"};
+const IC={luu_tru:"🏨",dich_vu:"🧰",nha_hang:"🍽️",an_vat:"🥟",bun:"🍜",pho_mi_quang:"🍲",mi_cay:"🌶️",ga_ran:"🍗",tra_sua:"🧋",ca_phe:"☕",com:"🍚",quan_nhau:"🍻",tham_quan:"🏝️"};
+let show=24,PG=1,S={sort:"noi_bat",nhom:"",mon:"",mua:0},R=[],C={},CAT=[],map,layer,tk=localStorage.tk||"",pick=null,wxd=null;
+const pt=p=>p.gia===null?t("noprice"):p.gia_text+(p.gia_uoc?" "+t("est"):"");const hrs=p=>p.gio_mo?`${e(p.gio_mo)}–${e(p.gio_dong)}`:t("nohours");
+const star=p=>p.sao?`<span class="bd" style="background:#f59e0b">⭐ ${p.sao} (${(p.luot_danh_gia||0).toLocaleString("vi-VN")})</span>`:"";
+const pic=(p,c)=>`${p.anh?`<img ${c?`class="${c}" onclick="zoom(this.src)" style="cursor:zoom-in"`:""} src="${e(p.anh)}" alt="${e(p.ten)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">`:""}<div class="ph" style="border-radius:12px;${p.anh?"display:none":""}">${IC[p.nhom]||"📍"}</div>`;
+const bd=(txt,c)=>`<span class="bd" style="background:${c}">${e(txt)}</span>`;
+const mota=p=>lang=="en"&&p.mo_ta_en?p.mo_ta_en:p.mo_ta;
+function badges(p){let h=star(p)+(p.gio_mo?bd(p.dang_mo?t("open"):t("closed"),p.dang_mo?"#16a34a":"#888"):bd(t("nohours"),"#888"));
+  h+=p.cho_ngoi===true?bd("🪑 "+t("seatb"),"#0e9f8e"):p.cho_ngoi===false?bd("🚶 "+t("noseat"),"#7a8a99"):"";if(p.mai_che)h+=bd("☂️ "+t("roof"),"#2563eb");
+  if(p.realtime){h+=p.hom_nay=="co"?bd("✅ "+t("sell"),"#16a34a"):p.hom_nay=="khong"?bd("⛔ "+t("rest"),"#dc2626"):bd("❔ "+t("unk"),"#888");
+    if(p.trang_thai)h+=bd(t("busy")[p.trang_thai],TTC[p.trang_thai]);h+=bd("🔴 "+t("live"),"#e11d48")}
+  if(p.dat_ban)h+=bd("📅 "+t("book"),"#7c3aed");return h}
+const card=p=>`<div class="card" onclick="xem('${p.id}')">${pic(p)}<div class="cb"><h3>${e(p.ten)}</h3><p><b>${e(pt(p))}</b> · 🕒 ${hrs(p)}</p><div>${badges(p)}</div>${p.khuyen_mai?`<p>🎁 ${e(p.khuyen_mai)}</p>`:""}</div></div>`;
+function draw(){const g=R.slice(0,show).map(card).join("")+(R.length>show?`<div style="grid-column:1/-1;text-align:center"><button onclick="show+=24;draw()">${t("more")} (${R.length-show})</button></div>`:"");$("#ds").innerHTML=R.length?g:`<div class="tb">${t("none")}</div>`}
+function applyLang(){document.documentElement.lang=lang;$("#lg").textContent=lang=="vi"?"EN":"VI";
+  document.querySelectorAll("[data-i]").forEach(x=>x.textContent=t(x.dataset.i));document.querySelectorAll("[data-ph]").forEach(x=>x.placeholder=t(x.dataset.ph));}
+$("#lg").onclick=()=>{lang=lang=="vi"?"en":"vi";localStorage.lg=lang;applyLang();catBar();wxShow();tim()};
+function wxShow(){if(!wxd)return;const w=wxd,c=w.ma,tx=c==0?["Trời quang","Clear"]:c<=3?["Có mây","Cloudy"]:c<=48?["Sương mù","Fog"]:c<=57?["Mưa phùn","Drizzle"]:c<=67?["Có mưa","Rain"]:c<=82?["Mưa rào","Showers"]:["Có dông","Thunderstorm"];
+  $("#wx").textContent=`${w.nhiet_do}°C · ${tx[lang=="vi"?0:1]}${w.dang_mua?" 🌧":""} · ${t("rain3")}: ${w.mua_3h}% (${t("rainday")} ${w.mua_ngay}%)${w.ok?"":" "+t("dem")}`;
+  $("#tip").textContent=S.mua?"☂️ "+t("raintip"):""}
+async function thoiTiet(){wxd=await (await fetch("/api/weather")).json();S.mua=(wxd.mua_3h>=50||wxd.dang_mua)?1:0;wxShow()}
+async function catBar(){if(!CAT.length)CAT=await (await fetch("/api/danh-muc")).json();
+  $("#cat").innerHTML=CAT.map((c,i)=>`<div class="ci"><span data-k="${c.k}">${c.icon} ${e(lang=="vi"?c.vi:c.en)}</span><div class="dd"><div class="l">${c.subs.map((s,j)=>`<div class="sub" data-k="${c.k}" data-m="${e(s.mon)}" data-i2="${i}" data-j="${j}">${s.mon?e(s.mon):t("all")} <small>(${s.n})</small></div>`).join("")}</div><div class="r" id="r${i}">${rp(c.subs[0],c.chia)}</div></div></div>`).join("")}
+const lst=a=>a.map(p=>`<a data-id="${p.id}">${e(p.ten)}</a>`).join("");
+const lnk=p=>`<a data-id="${p.id}">${e(p.ten)}</a>`,mr=n=>n>0?`<small>${t("andmore").replace("{n}",n)}</small>`:"";
+const rp=(s,ch)=>ch?`<h4>🪑 ${t("withs")} (${s.n_ngoi})</h4>${s.ngoi.map(lnk).join("")||"<small>–</small>"}${mr(s.n_ngoi-s.ngoi.length)}<h4>🚶 ${t("nos")} (${s.n_khong})</h4>${s.khong.map(lnk).join("")||"<small>–</small>"}${mr(s.n_khong-s.khong.length)}`:`<h4>⭐ ${t("topr")}</h4>${s.ngoi.map(lnk).join("")}${mr(s.n-s.ngoi.length)}`;
+$("#cat").onmouseover=ev=>{const s=ev.target.closest(".sub");if(s){const sub=CAT[s.dataset.i2].subs[s.dataset.j];$("#r"+s.dataset.i2).innerHTML=rp(sub,CAT[s.dataset.i2].chia);s.parentNode.querySelectorAll(".sub").forEach(x=>x.classList.remove("on"));s.classList.add("on")}};
+$("#cat").onclick=ev=>{const a=ev.target.closest("a[data-id]");if(a){xem(a.dataset.id);return}
+  const s=ev.target.closest("[data-k]");if(s){S.nhom=s.dataset.k;S.mon=s.dataset.m||"";$("#q").value="";tim();$("#kq").scrollIntoView({behavior:"smooth"})}};
+document.querySelectorAll(".sb a").forEach(a=>a.onclick=()=>{S.sort=a.dataset.s;document.querySelectorAll(".sb a").forEach(x=>x.classList.toggle("on",x==a));tim()});
+["#fo","#fg","#fk","#fc"].forEach(i=>$(i).onchange=tim);
+$("#fq").onsubmit=ev=>{ev.preventDefault();S.nhom=S.mon="";tim();$("#kq").scrollIntoView({behavior:"smooth"})};
+function chips(){const c=CAT.find(x=>x.k==S.nhom);let h="";if(c)h+=`<span class="ch x" onclick="S.nhom=S.mon='';tim()">${c.icon} ${e(lang=="vi"?c.vi:c.en)} ✕</span>`;if(S.mon)h+=`<span class="ch x" onclick="S.mon='';tim()">${e(S.mon)} ✕</span>`;$("#ac").innerHTML=h}
+async function tim(more){chips();const q=$("#q").value;PG=more===true?PG+1:1;
+  const p=new URLSearchParams({q,gia:$("#fg").value,kieu:$("#fk").value,cho:$("#fc").value,sort:S.sort,mo:$("#fo").checked?1:0,mua:S.mua,nhom:S.nhom,mon:S.mon,trang:PG});
+  if(PG==1){$("#tb").innerHTML=`<div class="tb">${t("loading")}</div>`;$("#ai").innerHTML=""}
+  try{const d=await (await fetch("/api/tim?"+p)).json();R=PG==1?d.ket_qua:R.concat(d.ket_qua);d.ket_qua.forEach(x=>C[x.id]=x);
+    if(PG==1)$("#tb").innerHTML=d.thay_the.map(s=>`<div class="tb">⚠️ ${e(s.ten)} ${t("swap")} ${e(s.thay)}</div>`).join("")+(d.luu_y.length?`<div class="tb">${e(t("nodish").replace("{w}",d.luu_y.join(", ")))}</div>`:"")+`<div class="tb ai" style="background:#eef">${d.tong} ${t("found")}</div>`;
+    $("#ds").innerHTML=R.length?R.map(card).join(""):`<div class="tb">${t("none")}</div>`;
+    $("#mr").innerHTML=R.length<d.tong?`<button onclick="tim(true)">${t("more")} (${d.tong-R.length})</button>`:"";mapDraw();
+    if(PG==1&&R.length&&(q||S.nhom||S.mon))aiChon(q)}catch(err){$("#tb").innerHTML=`<div class="tb er">${t("neterr")}</div>`}}
+async function aiChon(q){try{const d=await (await fetch("/api/ai-chon",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:R.map(x=>x.id),cau_hoi:q,mua:S.mua})})).json();
+  $("#ai").innerHTML=`<div class="tb ai">✨ <b>${t("aipick")}</b> ${d.nguon=="ai"?"":t("backup")}<br>`+d.chon.map(c=>C[c.id]?`• <a href="#" onclick="xem('${c.id}');return false">${e(C[c.id].ten)}</a>: ${e(c.ly_do)}`:"").join("<br>")+"</div>"}catch(err){}}
+function mapDraw(){if(!map){map=L.map("map").setView([13.7565,109.2650],11);L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri"}).addTo(map);layer=L.layerGroup().addTo(map);
+  map.on("click",ev=>{if(pick){$("#lat_"+pick).value=ev.latlng.lat.toFixed(5);$("#lng_"+pick).value=ev.latlng.lng.toFixed(5);pick=null;$("#md").style.display="flex"}})}
+  layer.clearLayers();const ll=[];R.slice(0,300).forEach(p=>{if(p.lat==null)return;ll.push([p.lat,p.lng]);L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:`<div style="width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 6px #000a;background:${p.trang_thai?TTC[p.trang_thai]:"#0e9f8e"}"></div>`,iconSize:[20,20],iconAnchor:[10,10]})}).addTo(layer).bindPopup(`<b>${e(p.ten)}</b><br>${e(pt(p))}<br><a href="#" onclick="xem('${p.id}');return false">${t("close")=="Đóng"?"Xem chi tiết":"Details"}</a>`)});
+  if(ll.length)map.fitBounds(ll,{padding:[40,40],maxZoom:14})}
+function lk(href,txt,c){return href?`<a class="lk" style="background:${c}" target="_blank" rel="noopener" href="${e(href)}">${txt}</a>`:""}
+function xem(id){const p=C[id];if(!p)return;map&&map.closePopup();const z=p.zalo?(p.zalo.startsWith("http")?p.zalo:"https://zalo.me/"+p.zalo.replace(/\D/g,"")):"";
+  $("#mc").innerHTML=`<button class="x" onclick="dong()">${t("close")}</button>${pic(p,"p")}<h2>${e(p.ten)}</h2><div>${badges(p)}</div>
+  <p>🕒 ${hrs(p)}<br>💰 ${e(p.gia===null?t("noprice"):p.gia_text)}${p.gia_nguon?` <small>(${e(p.gia_nguon)})</small>`:""}<br>📍 ${e(p.dia_chi)}${p.lat==null?` <small>· ${t("nopin")}</small>`:""}${p.toa_do_gan_dung?` <small>· ${t("approx")}</small>`:""}${p.hang_sao?`<br>🏨 ${e(p.hang_sao)}`:""}${p.sao&&p.nen_tang_sao?`<br>⭐ ${p.sao} (${(p.luot_danh_gia||0).toLocaleString("vi-VN")}) · ${e(p.nen_tang_sao)}`:""}</p>${p.xac_minh?`<p><small>ℹ️ ${e(p.xac_minh)}</small></p>`:""}<p>${e(mota(p))}</p>${p.khuyen_mai?`<p>🎁 <b>${e(p.khuyen_mai)}</b></p>`:""}${p.realtime?"":`<p><small>ℹ️ ${t("ref")}</small></p>`}
+  <div>${lk(p.chi_duong||`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`,"🧭 "+t("dir"),"#0e9f8e")}${p.sdt?lk("tel:"+p.sdt,"📞 "+t("call"),"#2563eb"):""}${lk(z,"Zalo","#0068ff")}${lk(p.facebook,"Facebook","#1877f2")}${lk(p.tiktok,"TikTok","#111")}${lk(p.website,"🌐 Website","#555")}${lk(p.link_dat_ban,"📅 "+t("book"),"#7c3aed")}</div>
+  ${p.dat_ban?`<h3>${t("bt")}</h3><div class="fr"><input id="dt" placeholder="${t("name")}"><input id="ds2" placeholder="${t("phone")}"><input id="dn" type="number" placeholder="${t("ppl")}"><input id="dg" type="time"></div><button onclick="dat('${p.id}')" style="margin-top:8px">${t("send")}</button><p id="dm"></p>`:""}`;$("#md").style.display="flex"}
+function dong(){$("#md").style.display="none"}
+async function dat(id){const r=await fetch("/api/dat-cho",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,ten:$("#dt").value,sdt:$("#ds2").value,so_nguoi:$("#dn").value,gio:$("#dg").value})});$("#dm").textContent=r.ok?t("sent"):t("bad")}
+// ---------- Chủ quán ----------
+const H=()=>({"Content-Type":"application/json","X-Token":tk});
+$("#bo").onclick=()=>tk?dash():loginView();
+function loginView(m){$("#mc").innerHTML=`<button class="x" onclick="dong()">${t("close")}</button><h2>🔐 Chủ quán / Shop owner</h2><input id="u" placeholder="Tên đăng nhập (chữ, số, _ . -)"><input id="pw" type="password" placeholder="Mật khẩu (từ 6 ký tự)"><button onclick="auth('dang-nhap')">Đăng nhập</button> <button onclick="auth('dang-ky')" style="background:#7c3aed">Tạo tài khoản</button><p id="lm" style="color:#c00">${e(m||"")}</p><small>Mật khẩu được mã hóa, chỉ bạn sửa được quán của bạn.</small>`;$("#md").style.display="flex"}
+async function auth(k){const r=await fetch("/api/chu-quan/"+k,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:$("#u").value,pass:$("#pw").value})});const d=await r.json();if(!r.ok){$("#lm").textContent=d.loi;return}tk=d.token;localStorage.tk=tk;dash()}
+const F=(id,f,l,v,ty)=>`<label><small>${l}</small><input id="${f}_${id}" type="${ty||"text"}" value="${e(v)}"></label>`;
+const CK=(id,f,l,v)=>`<label><input type="checkbox" id="${f}_${id}" ${v?"checked":""}> ${l}</label>`;
+function qform(p){const i=p.id||"new";return `<div class="qf"><h3>${p.id?e(p.ten):"➕ Thêm quán mới"}</h3>${F(i,"ten","Tên quán",p.ten||"")}
+<div class="fr"><label><small>Loại</small><select id="nhom_${i}">${CAT.map(c=>`<option value="${c.k}" ${c.k==p.nhom?"selected":""}>${c.icon} ${e(c.vi)}</option>`).join("")}</select></label>${F(i,"mon","Món (cách nhau dấu phẩy)",(p.mon||[]).join(", "))}</div>
+${F(i,"dia_chi","Địa chỉ chi tiết",p.dia_chi||"")}<div class="fr">${F(i,"gio_mo","Mở cửa",p.gio_mo||"06:00","time")}${F(i,"gio_dong","Đóng cửa",p.gio_dong||"22:00","time")}${F(i,"gia","Giá trung bình (đ)",p.gia??"","number")}${F(i,"sdt","Số điện thoại",p.sdt||"")}</div>
+<div class="ck">${CK(i,"cho_ngoi","Có chỗ ngồi",p.cho_ngoi)}${CK(i,"mai_che","Có mái che",p.mai_che)}${CK(i,"dat_ban","Nhận đặt bàn",p.dat_ban)}</div>
+<div class="fr">${F(i,"zalo","Zalo (số hoặc link)",p.zalo||"")}${F(i,"facebook","Facebook (link)",p.facebook||"")}${F(i,"tiktok","TikTok (link)",p.tiktok||"")}${F(i,"khuyen_mai","Khuyến mãi",p.khuyen_mai||"")}${F(i,"website","Website (link)",p.website||"")}</div>
+<div class="fr">${F(i,"lat","Vĩ độ",p.lat??13.7765,"number")}${F(i,"lng","Kinh độ",p.lng??109.2237,"number")}</div><button onclick="chonVT('${i}')" style="background:#e3f4f1;color:#0a7567">📍 Chọn vị trí trên bản đồ</button>
+${p.id?`<h4>Hôm nay quán có bán không?</h4><button onclick="ban('${p.id}','co')" style="background:#16a34a">✅ Hôm nay có bán</button> <button onclick="ban('${p.id}','khong')" style="background:#dc2626">⛔ Hôm nay nghỉ</button>
+<label><small>Mức đông</small><select id="tt_${i}"><option value="vang" ${p.trang_thai=="vang"?"selected":""}>Vắng</option><option value="vua" ${p.trang_thai=="vua"?"selected":""}>Vừa</option><option value="dong" ${p.trang_thai=="dong"?"selected":""}>Đông</option></select></label>`:""}
+<div style="margin-top:8px"><button onclick="luuQ('${p.id||""}')">Lưu</button> <span id="o_${i}"></span></div></div>`}
+async function dash(){const r=await fetch("/api/chu-quan/quan",{headers:H()});if(r.status==401){tk="";localStorage.tk="";loginView("Hết phiên, đăng nhập lại");return}
+  const qs=await r.json();const bk=await (await fetch("/api/dat-cho",{headers:H()})).json();
+  $("#mc").innerHTML=`<button class="x" onclick="dong()">${t("close")}</button><h2>Quản lý quán</h2><button onclick="tk='';localStorage.tk='';dong()" class="gh">Đăng xuất</button><div class="qf"><h3>🔎 Nhận quán đã có trên web</h3><div class="fr"><input id="nq" placeholder="Tên quán"><button onclick="timNhan()">Tìm</button></div><div id="nr"></div></div>${qs.map(qform).join("")}${qform({})}<h3>Đặt bàn (${bk.length})</h3>${bk.map(b=>`<p>${e(b.dia_diem)}: ${e(b.ten)}, ${e(b.sdt)}, ${e(b.so_nguoi)} người, ${e(b.gio)}</p>`).join("")||"<p>Chưa có.</p>"}`;$("#md").style.display="flex"}
+function chonVT(i){pick=i;$("#md").style.display="none";alert("Bấm vào bản đồ để chọn vị trí quán.");$("#map").scrollIntoView({behavior:"smooth"})}
+async function post(body){const r=await fetch("/api/chu-quan/quan",{method:"POST",headers:H(),body:JSON.stringify(body)});return [r.ok,await r.json()]}
+async function luuQ(id){const i=id||"new",v=f=>$("#"+f+"_"+i),b={id,ten:v("ten").value,nhom:v("nhom").value,mon:v("mon").value,dia_chi:v("dia_chi").value,gio_mo:v("gio_mo").value,gio_dong:v("gio_dong").value,gia:v("gia").value,sdt:v("sdt").value,zalo:v("zalo").value,facebook:v("facebook").value,tiktok:v("tiktok").value,website:v("website").value,khuyen_mai:v("khuyen_mai").value,lat:v("lat").value,lng:v("lng").value,cho_ngoi:v("cho_ngoi").checked,mai_che:v("mai_che").checked,dat_ban:v("dat_ban").checked};
+  if(id)b.trang_thai=v("tt").value;const [ok,d]=await post(b);if(ok){CAT=[];await catBar();await tim();dash()}else $("#o_"+i).textContent=d.loi}
+async function ban(id,b){await post({id,ban:b});await tim();dash()}
+function chatToggle(){const c=$("#chat"),on=c.style.display=="flex";c.style.display=on?"none":"flex";if(!on){if(!$("#cm").children.length)msg("bot",e(t("chatw")));$("#ci").focus()}}
+function msg(w,x){const d=document.createElement("div");d.className="m "+w;d.innerHTML=x;$("#cm").appendChild(d);$("#cm").scrollTop=1e9;return d}
+$("#cf").onsubmit=async ev=>{ev.preventDefault();const q=$("#ci").value.trim();if(!q)return;$("#ci").value="";msg("me",e(q));const w=msg("bot",e(t("loading")));const ct=new AbortController(),tm=setTimeout(()=>ct.abort(),14000);
+  try{const d=await (await fetch("/api/hoi-ai",{method:"POST",headers:{"Content-Type":"application/json"},signal:ct.signal,body:JSON.stringify({cau_hoi:q,mua:S.mua})})).json();
+    d.quan.forEach(x=>C[x.id]=x);w.innerHTML=e(d.tra_loi)+d.quan.map(x=>`<a href="#" class="pl" onclick="xem('${x.id}');return false">${e(x.ten)} · ${e(pt(x))}</a>`).join("")+(d.nguon=="ai"?"":`<br><small>${t("backup")}</small>`)}catch(err){w.textContent=t("neterr")}clearTimeout(tm)};
+function zoom(s){$("#lbi").src=s;$("#lb").style.display="flex"}
+$("#cat").addEventListener("mouseover",ev=>{const ci=ev.target.closest(".ci");if(!ci)return;const dd=ci.querySelector(".dd");if(!dd)return;const r=ci.getBoundingClientRect(),w=Math.min(560,innerWidth-16);dd.style.left=(Math.max(8,Math.min(r.left,innerWidth-w-8))-r.left)+"px"});
+async function timNhan(){const d=await (await fetch("/api/tim?ten="+encodeURIComponent($("#nq").value))).json();$("#nr").innerHTML=d.ket_qua.slice(0,6).map(p=>`<div class="qf"><b>${e(p.ten)}</b><br><small>${e(p.dia_chi)}</small><input id="sd_${p.id}" placeholder="Nhập số điện thoại của quán để xác nhận"><button onclick="nhan('${p.id}')">Nhận quán này</button> <span id="nm_${p.id}" style="color:#c00"></span></div>`).join("")||"<p>Không thấy quán nào.</p>"}
+async function nhan(id){const r=await fetch("/api/chu-quan/nhan",{method:"POST",headers:H(),body:JSON.stringify({id,sdt:$("#sd_"+id).value})});const d=await r.json();if(r.ok){CAT=[];await catBar();await tim();dash()}else $("#nm_"+id).textContent=d.loi}
+applyLang();catBar().then(tim);thoiTiet();
+</script></body></html>
