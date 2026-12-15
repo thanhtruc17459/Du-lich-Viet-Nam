@@ -279,12 +279,199 @@ def ai_chon():
     return jsonify({"nguon": "du_phong", "chon": du_phong})
 
 
+# ---------- Lịch trình ----------
+TRUNG_TAM = (13.7765, 109.2237)
+# khóa: (tên, km đường bộ gần đúng, phương tiện có, máy bay: (giờ bay, giá thấp, giá cao) hoặc None)
+XUAT_PHAT = {
+    "ha_noi": ("Hà Nội", 1060, ("may_bay", "tau", "xe_khach", "o_to", "xe_may"), (1.9, 1000000, 2500000)),
+    "tphcm": ("TP. Hồ Chí Minh", 650, ("may_bay", "tau", "xe_khach", "o_to", "xe_may"), (1.4, 700000, 2000000)),
+    "da_nang": ("Đà Nẵng", 300, ("tau", "xe_khach", "o_to", "xe_may"), None),
+    "hue": ("Huế", 410, ("tau", "xe_khach", "o_to", "xe_may"), None),
+    "nha_trang": ("Nha Trang", 230, ("tau", "xe_khach", "o_to", "xe_may"), None),
+    "quang_ngai": ("Quảng Ngãi", 175, ("tau", "xe_khach", "o_to", "xe_may"), None),
+    "pleiku": ("Pleiku", 170, ("xe_khach", "o_to", "xe_may"), None)}
+TEN_PT = {"may_bay": "Máy bay", "tau": "Tàu hỏa", "xe_khach": "Xe khách / limousine", "o_to": "Ô tô riêng", "xe_may": "Xe máy"}
+BUA_TOI_DA = {"tiet_kiem": 70000, "vua": 200000, "thoai_mai": 10 ** 9}
+PHONG_TOI_DA = {"tiet_kiem": 600000, "vua": 1500000, "thoai_mai": 10 ** 9}
+BUA_SANG, BUA_TRUA = ("bun", "pho_mi_quang", "an_vat"), ("com", "bun", "pho_mi_quang", "nha_hang", "quan_nhau")
+BUA_TOI, GIAI_LAO, DEM = ("quan_nhau", "nha_hang", "com", "an_vat"), ("ca_phe", "tra_sua"), ("an_vat", "tra_sua", "ca_phe")
+MON_NEN_THU = (("Bún chả cá", "bún chả cá"), ("Bánh xèo tôm nhảy", "bánh xèo"), ("Nem chợ Huyện", "nem"), ("Bánh hỏi", "bánh hỏi"), ("Hải sản tươi", "hải sản"), ("Bánh ít lá gai", "bánh ít"))
+
+
+def km_giua(a, b):
+    from math import asin, cos, radians, sin, sqrt
+    la1, lo1, la2, lo2 = map(radians, (a[0], a[1], b[0], b[1]))
+    h = sin((la2 - la1) / 2) ** 2 + cos(la1) * cos(la2) * sin((lo2 - lo1) / 2) ** 2
+    return 12742 * asin(sqrt(h))
+
+
+def phut_di(km, nguoi):
+    return 0 if km < 0.3 else round(km / (30 if nguoi >= 4 else 25) * 60) + 5
+
+
+def hhmm(m):
+    m = int(m) % 1440
+    return "%02d:%02d" % (m // 60, m % 60)
+
+
+def mo_luc(p, t):
+    if not p["gio_mo"] or not p["gio_dong"]:
+        return True
+    mo, dong, t = phut(p["gio_mo"]), phut(p["gio_dong"]), int(t) % 1440
+    return mo <= t <= dong if mo <= dong else (t >= mo or t <= dong)
+
+
+def gio_text(h):
+    return "~%d giờ %02d phút" % (int(h), round((h - int(h)) * 60))
+
+
+def uoc_di_chuyen(tu, pt, nguoi):
+    if tu not in XUAT_PHAT:
+        return None
+    ten, km, co, bay = XUAT_PHAT[tu]
+    kq = {"tu": ten, "pt": TEN_PT.get(pt, pt), "km": km, "uoc_tinh": None}
+    if pt not in co:
+        kq["ghi_chu"] = "Chưa có tuyến phổ biến bằng phương tiện này từ %s, bạn thử chọn phương tiện khác." % ten
+        return kq
+    xe_o_to, xe_may = -(-nguoi // 4), -(-nguoi // 2)
+    if pt == "may_bay":
+        gio, lo, hi, ghi = bay[0] + 2.8, bay[1] + 100000, bay[2] + 300000, "Gồm bay, làm thủ tục sớm và đi từ sân bay Phù Cát về Quy Nhơn (khoảng 35 km). Giá vé biến động mạnh theo ngày."
+    elif pt == "tau":
+        gio, lo, hi, ghi = km / 47 + 0.4, km * 700, km * 1100, "Xuống ga Diêu Trì rồi đi tiếp khoảng 10 km vào trung tâm. Giá tùy loại ghế, giường."
+    elif pt == "xe_khach":
+        gio, lo, hi, ghi = km / 52 + 0.5, km * 600, km * 900, "Đã tính thời gian nghỉ dọc đường."
+    elif pt == "o_to":
+        gio, lo, hi, ghi = km / 58 + 0.7, km * 2200 * xe_o_to / nguoi, km * 3200 * xe_o_to / nguoi, "Chi phí xăng và phí đường bộ, chia đều theo số người (%d xe 4 chỗ)." % xe_o_to
+    else:
+        gio, lo, hi, ghi = km / 40 + km / 150, km * 500 * xe_may / nguoi, km * 800 * xe_may / nguoi, "Chi phí xăng, chia đều theo số người (%d xe)." % xe_may
+        if km > 300:
+            ghi += " Quãng đường này rất xa, không khuyên đi xe máy."
+    kq.update({"thoi_gian": gio_text(gio), "mot_chieu": [round(lo, -3), round(hi, -3)], "khu_hoi": [round(lo * 2, -3), round(hi * 2, -3)], "ghi_chu": ghi, "uoc_tinh": True})
+    return kq
+
+
+def lap_ngay(stt, tong, ctx):
+    t, vi_tri, muc, da_xa = ctx["bat_dau"], TRUNG_TAM, [], False
+    nhom_nay = set()
+
+    def chon(nhom, tg, xa_cho_phep=False):
+        tot, diem_tot = None, -99
+        for p in ctx["ds"]:
+            if p["nhom"] not in nhom or p["id"] in ctx["da_dung"] or p["hom_nay"] == "khong" or p["trang_thai"] == "dong":
+                continue
+            if "tham_quan" not in nhom:
+                if not mo_luc(p, tg) or (ctx["tran_gia"] and p["gia"] is not None and p["gia"] > ctx["tran_gia"]):
+                    continue
+            xa = km_giua(TRUNG_TAM, (p["lat"], p["lng"])) > 12
+            if xa and (da_xa or not xa_cho_phep):
+                continue
+            d = (p["sao"] or 4.0) - 0.2 * km_giua(vi_tri, (p["lat"], p["lng"])) - (0.6 if p["nhom"] in nhom_nay else 0) + (0.4 if ctx["mua"] and p["mai_che"] else 0)
+            if d > diem_tot:
+                tot, diem_tot = p, d
+        return tot
+
+    def them(loai, nhan, p, dai, ghi=""):
+        nonlocal t, vi_tri, da_xa
+        km = di = 0
+        if p:
+            km = km_giua(vi_tri, (p["lat"], p["lng"]))
+            di = phut_di(km, ctx["nguoi"])
+            t += di
+            if km_giua(TRUNG_TAM, (p["lat"], p["lng"])) > 12:
+                da_xa, dai = True, max(dai, 150)
+        gio = t
+        t += dai
+        muc.append({"gio": hhmm(gio), "den": hhmm(t), "loai": loai, "nhan": nhan, "quan": cong_khai(p) if p else None, "ghi_chu": ghi,
+                    "di_chuyen": {"phut": di, "km": round(km, 1)} if di else None})
+        if p:
+            vi_tri = (p["lat"], p["lng"])
+            ctx["da_dung"].add(p["id"])
+            nhom_nay.add(p["nhom"])
+            if loai in ("an_sang", "an_trua", "an_toi", "nghi", "dem"):
+                ctx["an"][0] += p["gia"] or 0
+                ctx["an"][1] += p["gia_cao"] or p["gia"] or 0
+            if loai == "tham_quan":
+                ctx["ve"][0] += p["gia"] or 0
+                ctx["ve"][1] += p["gia_cao"] or p["gia"] or 0
+
+    def bua(loai, nhan, nhom, tg, dai, tu_chon):
+        nonlocal t
+        t = max(t, tg)
+        p = chon(nhom, t)
+        if not p:
+            ctx["tran_gia"], cu = 0, ctx["tran_gia"]
+            p = chon(nhom, t)
+            ctx["tran_gia"] = cu
+        them(loai, nhan, p, dai, "" if p else tu_chon)
+
+    def tham_quan(xa=False):
+        p = chon(("tham_quan",), t, xa)
+        if p:
+            them("tham_quan", "Tham quan", p, 90, "Giờ mở cửa và vé: bạn kiểm tra lại trước khi đi.")
+        return p
+
+    bua("an_sang", "Ăn sáng", BUA_SANG, t, 60, "Tự chọn quán bún, phở hoặc bánh canh gần chỗ ở.")
+    a = tham_quan(True)
+    if a and not da_xa and t < 630:
+        tham_quan()
+    bua("an_trua", "Ăn trưa", BUA_TRUA, 690, 75, "Tự chọn quán cơm hoặc bún gần nơi vừa tham quan.")
+    bua("nghi", "Nghỉ chân, cà phê", GIAI_LAO, 810, 60, "Tìm quán cà phê gần đó để nghỉ trưa.")
+    if not tham_quan(True) and t < 960:
+        ctx["ghi"].add("Ngày %d còn trống buổi chiều vì chưa đủ điểm tham quan có tọa độ trong dữ liệu." % stt)
+    if t < 960:
+        tham_quan()
+    if stt == tong and tong > 1:
+        them("khac", "Mua đặc sản làm quà, trả phòng, chuẩn bị về", None, 60)
+    else:
+        bua("an_toi", "Ăn tối", BUA_TOI, 1080, 90, "Tự chọn quán hải sản hoặc nhà hàng gần chỗ ở.")
+        bua("dem", "Ăn vặt, cà phê buổi tối", DEM, 1185, 75, "Đi dạo phố biển, ăn vặt hoặc uống nước.")
+    return {"ngay": stt, "muc": muc}
+
+
+@app.route("/api/lich-trinh", methods=["POST"])
+def lich_trinh():
+    d = request.get_json(force=True)
+    try:
+        ngay, nguoi = min(max(int(d.get("ngay", 2)), 1), 7), min(max(int(d.get("nguoi", 2)), 1), 30)
+    except (TypeError, ValueError):
+        return jsonify({"loi": "Số ngày hoặc số người không hợp lệ"}), 400
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(d.get("gio", "07:30")))
+    bat_dau = int(m.group(1)) * 60 + int(m.group(2)) if m else 450
+    ns = d.get("ngan_sach") if d.get("ngan_sach") in BUA_TOI_DA else "vua"
+    ds = [cong_khai(p) for p in doc("places.json") if p["lat"] is not None]
+    ctx = {"ds": ds, "da_dung": set(), "nguoi": nguoi, "bat_dau": bat_dau, "mua": bool(d.get("mua")), "tran_gia": BUA_TOI_DA[ns],
+           "an": [0, 0], "ve": [0, 0], "ghi": set()}
+    cac_ngay = [lap_ngay(i, ngay, ctx) for i in range(1, ngay + 1)]
+    dem_dem = ngay - 1
+    phong = sorted([p for p in ds if p["nhom"] == "luu_tru" and p["gia"] and p["gia"] <= PHONG_TOI_DA[ns]], key=lambda p: -(p["sao"] or 0))[:3]
+    so_phong = -(-nguoi // 2)
+    luu_tru = [0, 0]
+    if dem_dem and phong:
+        luu_tru = [dem_dem * phong[0]["gia"] * so_phong / nguoi, dem_dem * (phong[0]["gia_cao"] or phong[0]["gia"]) * so_phong / nguoi]
+    xe = (120000 * -(-nguoi // 2) / nguoi, 150000 * -(-nguoi // 2) / nguoi) if nguoi <= 4 else (900000 * -(-nguoi // 6) / nguoi, 1200000 * -(-nguoi // 6) / nguoi)
+    di_xa = uoc_di_chuyen(d.get("tu"), d.get("pt"), nguoi)
+    khu_hoi = di_xa["khu_hoi"] if di_xa and di_xa.get("uoc_tinh") else [0, 0]
+    tong_lo = ctx["an"][0] + ctx["ve"][0] + luu_tru[0] + xe[0] * ngay + khu_hoi[0]
+    tong_hi = ctx["an"][1] + ctx["ve"][1] + luu_tru[1] + xe[1] * ngay + khu_hoi[1]
+    mon = []
+    for ten, tu in MON_NEN_THU:
+        kq = chay_tim({"q": tu})[0]
+        mon.append({"mon": ten, "quan": kq[0] if kq else None})
+    luu_y = sorted(ctx["ghi"]) + ["Chi phí chỉ là ước tính sơ bộ cho mỗi người, chưa gồm mua sắm. Nhiều quán chưa có giá nên có thể thấp hơn thực tế.",
+                                 "Thời gian di chuyển tính theo khoảng cách đường chim bay, thực tế có thể lâu hơn. Nên kiểm tra giờ mở cửa trước khi đi."]
+    return jsonify({"tieu_de": "%d ngày %d đêm · %d người" % (ngay, dem_dem, nguoi) if dem_dem else "1 ngày · %d người" % nguoi,
+                    "di_chuyen": di_xa, "cho_o": phong, "ngay": cac_ngay, "mon": mon, "luu_y": luu_y,
+                    "chi_phi": {"an_uong": [round(x, -3) for x in ctx["an"]], "ve": [round(x, -3) for x in ctx["ve"]], "luu_tru": [round(x, -3) for x in luu_tru],
+                                "di_lai_noi_bo": [round(x * ngay, -3) for x in xe], "khu_hoi": khu_hoi, "tong": [round(tong_lo, -3), round(tong_hi, -3)]}})
+
+
 # ---------- Chủ quán ----------
 def nguoi_dung():
     try:
         return KHOA.loads(request.headers.get("X-Token", ""), max_age=7 * 86400)["u"]
     except Exception:
         return None
+
 
 
 @app.route("/api/chu-quan/dang-ky", methods=["POST"])
