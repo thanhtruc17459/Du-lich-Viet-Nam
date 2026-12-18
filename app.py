@@ -147,7 +147,7 @@ def chay_tim(a):
     kieu = a.get("kieu") or h["kieu"]
     ds = [cong_khai(p) for p in doc("places.json")]
     if a.get("nhom"):
-        ds = [p for p in ds if p["nhom"] == a["nhom"]]
+        ds = [p for p in ds if p["nhom"] in a["nhom"].split(",")]
     if a.get("ten"):
         ds = [p for p in ds if bo_dau(a["ten"]) in bo_dau(p["ten"])]
     if a.get("mon"):
